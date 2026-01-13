@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>MiniStrike Prototype</title>
+  <style>
+    body { margin: 0; background: black; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Карта (1 — стена, 0 — пусто)
+const map = [
+  [1,1,1,1,1,1],
+  [1,0,0,0,0,1],
+  [1,0,0,0,0,1],
+  [1,0,0,0,0,1],
+  [1,1,1,1,1,1],
+];
+
+let player = {
+  x: 2.5,
+  y: 2.5,
+  angle: 0,
+  speed: 0.05
+};
+
+const fov = Math.PI / 3;
+const rays = 120;
+
+function castRays() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  for (let i = 0; i < rays; i++) {
+    const rayAngle = player.angle - fov/2 + (fov / rays) * i;
+
+    let dist = 0;
+    let hit = false;
+
+    while (!hit && dist < 20) {
+      dist += 0.02;
+      const x = Math.floor(player.x + Math.cos(rayAngle) * dist);
+      const y = Math.floor(player.y + Math.sin(rayAngle) * dist);
+
+      if (map[y][x] === 1) hit = true;
+    }
+
+    const wallHeight = canvas.height / (dist * 1.5);
+    ctx.fillStyle = `rgb(${200 - dist*20},${200 - dist*20},${200 - dist*20})`;
+    ctx.fillRect(
+      i * (canvas.width / rays),
+      canvas.height / 2 - wallHeight / 2,
+      canvas.width / rays + 1,
+      wallHeight
+    );
+  }
+}
+
+let keys = {};
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+function move() {
+  if (keys["a"]) player.angle -= 0.05;
+  if (keys["d"]) player.angle += 0.05;
+
+  if (keys["w"]) {
+    player.x += Math.cos(player.angle) * player.speed;
+    player.y += Math.sin(player.angle) * player.speed;
+  }
+  if (keys["s"]) {
+    player.x -= Math.cos(player.angle) * player.speed;
+    player.y -= Math.sin(player.angle) * player.speed;
+  }
+}
+
+function loop() {
+  move();
+  castRays();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
